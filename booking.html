@@ -5699,6 +5699,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
 </script>
 
+<script>
+document.addEventListener("tdriveProgramSelected", function () {
+    document.querySelectorAll("#bookingForm .form-step")
+        .forEach(function (step) {
+            step.style.display = "";
+        });
+});
+</script>
 
 </body>
 </html>
