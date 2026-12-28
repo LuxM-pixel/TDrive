@@ -55,7 +55,23 @@ import {
    الأسعار
 ================================================== */
 
-const OPENING_PRICE = 419;
+let OPENING_PRICE = 0;
+
+document.addEventListener(
+    "tdriveProgramSelected",
+    function (event) {
+
+        OPENING_PRICE =
+            Number(event.detail.price);
+
+        sessionStorage.setItem(
+            "finalPrice",
+            String(OPENING_PRICE)
+        );
+
+    }
+);
+
 
 
 /* ==================================================
