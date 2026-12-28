@@ -688,384 +688,158 @@ import {
     getBookingByBookingId
 } from "./firebase.js";
 
-/* =========================
-   بيانات الحجز
-========================= */
-
-const bookingId =
-    sessionStorage.getItem("bookingId");
+const bookingId = sessionStorage.getItem("bookingId");
 
 let fullName = "";
 let phone = "";
 let trainingDate = "";
 let trainingTime = "";
+let price = 0;
 
-
-/* =========================
-   تحميل بيانات الحجز
-========================= */
+function show(id, value) {
+    document.getElementById(id).textContent = value;
+}
 
 async function loadBookingData() {
 
     if (!bookingId) {
-
         alert("لا يوجد حجز مسجل.");
-
-        window.location.href =
-            "booking.html";
-
+        window.location.href = "booking.html";
         return;
-
     }
-
 
     try {
 
-        const booking =
-            await getBookingByBookingId(
-                bookingId
-            );
-
+        const booking = await getBookingByBookingId(bookingId);
 
         if (!booking) {
-
-            alert(
-                "تعذر العثور على بيانات الحجز."
-            );
-
-            window.location.href =
-                "booking.html";
-
+            alert("تعذر العثور على بيانات الحجز.");
+            window.location.href = "booking.html";
             return;
-
         }
 
+        fullName = booking.fullName || "";
+        phone = booking.phone || "";
+        trainingDate = booking.trainingDate || "";
+        trainingTime = booking.trainingTime || "";
 
-        /* =========================
-           أخذ البيانات من Firebase
-        ========================= */
+        price =
+            Number(booking.price) ||
+            Number(sessionStorage.getItem("finalPrice")) ||
+            0;
 
-        fullName =
-            booking.fullName || "";
+        show("bookingId", booking.bookingId || bookingId);
+        show("fullName", fullName);
+        show("phone", phone);
+        show("trainingDate", trainingDate);
+        show("trainingTime", trainingTime);
 
-        phone =
-            booking.phone || "";
+        document.querySelector(".booking-info p:last-child span")
+            .textContent = price ? price + " ريال" : "—";
 
-        trainingDate =
-            booking.trainingDate || "";
-
-        trainingTime =
-            booking.trainingTime || "";
-
-
-        /* =========================
-           عرض البيانات
-        ========================= */
-
-        document
-            .getElementById("bookingId")
-            .textContent =
-                booking.bookingId || bookingId;
-
-
-        document
-            .getElementById("fullName")
-            .textContent =
-                fullName;
-
-
-        document
-            .getElementById("phone")
-            .textContent =
-                phone;
-
-
-        document
-            .getElementById("trainingDate")
-            .textContent =
-                trainingDate;
-
-
-        document
-            .getElementById("trainingTime")
-            .textContent =
-                trainingTime;
-
-
-        /* =========================
-           تحديث sessionStorage
-           كنسخة احتياطية
-        ========================= */
-
-        sessionStorage.setItem(
-            "fullName",
-            fullName
-        );
-
-        sessionStorage.setItem(
-            "phone",
-            phone
-        );
-
-        sessionStorage.setItem(
-            "trainingDate",
-            trainingDate
-        );
-
-        sessionStorage.setItem(
-            "trainingTime",
-            trainingTime
-        );
-
-
-        console.log(
-            "تم تحميل بيانات الحجز:",
-            booking
-        );
-
+        sessionStorage.setItem("fullName", fullName);
+        sessionStorage.setItem("phone", phone);
+        sessionStorage.setItem("trainingDate", trainingDate);
+        sessionStorage.setItem("trainingTime", trainingTime);
 
     } catch (error) {
-
-        console.error(
-            "Booking loading error:",
-            error
-        );
-
-        alert(
-            "حدث خطأ أثناء تحميل بيانات الحجز."
-        );
-
+        console.error(error);
+        alert("حدث خطأ أثناء تحميل بيانات الحجز.");
     }
 
 }
-
-
-/* =========================
-   تشغيل تحميل الحجز
-========================= */
 
 await loadBookingData();
 
+async function createInvoice(paymentMethod) {
 
-
-
-/* =========================
-   إنشاء الفاتورة
-========================= */
-
-async function createInvoice(paymentMethod){
-
-    const existingInvoice =
-        await getCustomerInvoiceByBookingId(
-            bookingId
-        );
-
-
-    if(existingInvoice){
-
-        sessionStorage.setItem(
-            "invoiceId",
-            existingInvoice.invoiceId
-        );
-
-        sessionStorage.setItem(
-            "paymentMethod",
-            paymentMethod
-        );
-
-        return;
-
+    if (!price) {
+        throw new Error("تعذر تحديد سعر البرنامج.");
     }
 
+    const existing = await getCustomerInvoiceByBookingId(bookingId);
 
-    const invoiceNumber =
-        await getNextInvoiceNumber();
+    if (existing) {
+        sessionStorage.setItem("invoiceId", existing.invoiceId);
+        sessionStorage.setItem("paymentMethod", paymentMethod);
+        return;
+    }
 
-
-    const year =
-        new Date().getFullYear();
-
+    const number = await getNextInvoiceNumber();
 
     const invoiceId =
-        "TDR-" +
-        year +
-        "-" +
-        String(invoiceNumber)
-            .padStart(4,"0");
-
+        "TDR-" + new Date().getFullYear() + "-" +
+        String(number).padStart(4, "0");
 
     await saveCustomerInvoice({
-
         invoiceId,
-
         bookingId,
-
         fullName,
-
         phone,
-
         trainingDate,
-
         trainingTime,
-
         paymentMethod,
-
-        paymentStatus:
-            "Pending",
-
-        originalPrice:
-    500,
-
-discount:
-    81,
-
-finalPrice:
-    419,
-
-        createdAt:
-            new Date().toISOString()
-
+        paymentStatus: "Pending",
+        originalPrice: 500,
+        discount: 500 - price,
+        finalPrice: price,
+        createdAt: new Date().toISOString()
     });
 
-
-    sessionStorage.setItem(
-        "invoiceId",
-        invoiceId
-    );
-
-    sessionStorage.setItem(
-        "paymentMethod",
-        paymentMethod
-    );
+    sessionStorage.setItem("invoiceId", invoiceId);
+    sessionStorage.setItem("paymentMethod", paymentMethod);
 
 }
 
+document.getElementById("bankBtn").addEventListener("click", async () => {
 
-/* =========================
-   التحويل البنكي
-========================= */
+    try {
+        await createInvoice("Bank Transfer");
+        window.location.href = "payment.html";
+    } catch (error) {
+        console.error(error);
+        alert("حدث خطأ: " + error.message);
+    }
 
-document
-    .getElementById("bankBtn")
-    .addEventListener(
-        "click",
-        async () => {
+});
 
-            try {
+document.getElementById("tamaraBtn").addEventListener("click", async () => {
 
-                await createInvoice(
-                    "Bank Transfer"
-                );
+    try {
 
-                window.location.href =
-                    "payment.html";
+        await createInvoice("Tamara");
 
+        const response = await fetch(
+            "https://t-drive-three.vercel.app/api/create-tamara-order",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    bookingId,
+                    fullName,
+                    phone,
+                    trainingDate,
+                    trainingTime
+                })
             }
+        );
 
-            catch(error){
+        const data = await response.json();
 
-                console.error(error);
-
-                alert(
-                    "حدث خطأ: " +
-                    error.message
-                );
-
-            }
-
+        if (!response.ok) {
+            throw new Error(data.error?.message || "فشل إنشاء طلب الدفع");
         }
-    );
 
+        window.location.href = data.checkoutUrl;
 
-/* =========================
-   تمارا
-========================= */
+    } catch (error) {
+        console.error(error);
+        alert("حدث خطأ: " + error.message);
+    }
 
-document
-    .getElementById("tamaraBtn")
-    .addEventListener(
-        "click",
-        async () => {
-
-            try {
-
-                await createInvoice(
-                    "Tamara"
-                );
-
-
-                const response =
-                    await fetch(
-
-                        "https://t-drive-three.vercel.app/api/create-tamara-order",
-
-                        {
-
-                            method:
-                                "POST",
-
-                            headers:{
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify({
-
-                                    bookingId,
-
-                                    fullName,
-
-                                    phone,
-
-                                    trainingDate,
-
-                                    trainingTime
-
-                                })
-
-                        }
-
-                    );
-
-
-                const data =
-                    await response.json();
-
-
-                if(!response.ok){
-
-                    throw new Error(
-                        data.error?.message ||
-                        "فشل إنشاء طلب الدفع"
-                    );
-
-                }
-
-
-                window.location.href =
-                    data.checkoutUrl;
-
-            }
-
-
-            catch(error){
-
-                console.error(error);
-
-                alert(
-                    "حدث خطأ: " +
-                    error.message
-                );
-
-            }
-
-        }
-    );
+});
 
 </script>
 
-
 </body>
-
 </html>
