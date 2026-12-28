@@ -815,12 +815,14 @@ document.getElementById("tamaraBtn").addEventListener("click", async () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    bookingId,
-                    fullName,
-                    phone,
-                    trainingDate,
-                    trainingTime
-                })
+    bookingId,
+    fullName,
+    phone,
+    trainingDate,
+    trainingTime,
+    price
+})
+
             }
         );
 
